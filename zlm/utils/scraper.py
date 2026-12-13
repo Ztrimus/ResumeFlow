@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 try:
     from firecrawl import FirecrawlApp as _FirecrawlApp
+
     _firecrawl_available = True
 except ImportError:
     _firecrawl_available = False
@@ -84,6 +85,7 @@ def _scrape_jina(url: str) -> str | None:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def scrape_url(url: str) -> str | None:
     """Return clean text/markdown for *url*.

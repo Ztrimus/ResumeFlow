@@ -47,6 +47,4 @@ if __name__ == "__main__":
     # Parse the arguments
     args = parser.parse_args()
 
-    create_resume_cv(
-        args.url, args.master_data, args.api_key, args.provider, args.model, args.downloads_dir
-    )
+    create_resume_cv(args.url, args.master_data, args.api_key, args.provider, args.model, args.downloads_dir)

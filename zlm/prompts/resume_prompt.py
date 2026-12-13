@@ -1,4 +1,4 @@
-'''
+"""
 -----------------------------------------------------------------------
 File: prompts/resume_prompt.py
 Creation Time: Aug 17th 2024, 7:01 pm
@@ -6,7 +6,7 @@ Author: Saurabh Zinjad
 Developer Email: saurabhzinjad@gmail.com
 Copyright (c) 2023-2024 Saurabh Zinjad. All rights reserved | https://github.com/Ztrimus
 -----------------------------------------------------------------------
-'''
+"""
 
 RESUME_WRITER_PERSONA = """You are a senior career advisor and resume writing expert with 15 years of specialized experience placing candidates at top-tier companies.
 
