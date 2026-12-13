@@ -9,7 +9,6 @@ Copyright (c) 2023 Saurabh Zinjad. All rights reserved | GitHub: Ztrimus
 '''
 import json
 import logging
-import textwrap
 from typing import Type
 
 import instructor

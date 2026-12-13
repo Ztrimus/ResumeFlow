@@ -9,9 +9,7 @@ Copyright (c) 2023-2024 Saurabh Zinjad. All rights reserved | https://github.com
 '''
 import os
 import json
-import re
 import validators
-import numpy as np
 import streamlit as st
 
 from langchain.prompts import PromptTemplate
@@ -21,7 +19,7 @@ from zlm.utils import utils
 from zlm.utils.latex_ops import latex_to_pdf
 from zlm.utils.llm_models import ChatGPT, Gemini, OllamaModel
 from zlm.utils.data_extraction import read_data_from_url, extract_text
-from zlm.utils.metrics import jaccard_similarity, overlap_coefficient, cosine_similarity, vector_embedding_similarity
+from zlm.utils.metrics import jaccard_similarity, overlap_coefficient, cosine_similarity
 from zlm.prompts.resume_prompt import CV_GENERATOR, RESUME_WRITER_PERSONA, JOB_DETAILS_EXTRACTOR, RESUME_DETAILS_EXTRACTOR
 from zlm.schemas.job_details_schema import JobDetails
 from zlm.variables import DEFAULT_LLM_MODEL, DEFAULT_LLM_PROVIDER, LLM_MAPPING, section_mapping
@@ -61,7 +59,7 @@ class AutoApplyModel:
 
         if not api_key or api_key.strip() == "os":
                 api_env = LLM_MAPPING[self.provider]["api_env"]
-                if api_env != None and api_env.strip() != "":
+                if api_env is not None and api_env.strip() != "":
                     self.api_key = os.environ.get(LLM_MAPPING[self.provider]["api_env"]) 
                 else:
                     self.api_key = None
@@ -232,15 +230,16 @@ class AutoApplyModel:
         Raises:
             FileNotFoundError: If the system prompt files are not found.
         """
+        resume_path = None
+        resume_details = {}
         try:
-            resume_path = None
             print("\nGenerating Resume Details...")
-            if is_st: st.toast("Generating Resume Details...")
-
-            resume_details = dict()
+            if is_st:
+                st.toast("Generating Resume Details...")
 
             # Personal Information Section
-            if is_st: st.toast("Processing Resume's Personal Info Section...")
+            if is_st:
+                st.toast("Processing Resume's Personal Info Section...")
             resume_details["personal"] = {
                 "name": user_data.get("name", ""),
                 "phone": user_data.get("phone", ""),
@@ -255,7 +254,8 @@ class AutoApplyModel:
             # Other Sections
             for section in ['work_experience', 'projects', 'skill_section', 'education', 'certifications', 'achievements']:
                 section_log = f"Processing Resume's {section.upper()} Section..."
-                if is_st: st.toast(section_log)
+                if is_st:
+                    st.toast(section_log)
 
                 prompt = PromptTemplate(
                     template=section_mapping[section]["prompt"],
@@ -287,13 +287,14 @@ class AutoApplyModel:
             resume_path = resume_path.replace(".json", ".pdf")
             # st.write(f"resume_path: {resume_path}")
 
-            resume_latex = latex_to_pdf(resume_details, resume_path)
+            latex_to_pdf(resume_details, resume_path)
             # st.write(f"resume_pdf_path: {resume_pdf_path}")
 
             return resume_path, resume_details
         except Exception as e:
             print(e)
-            if is_st: st.write("Error: \n\n", e)
+            if is_st:
+                st.write("Error: \n\n", e)
             return resume_path, resume_details
 
     def resume_cv_pipeline(self, job_url: str, user_data_path: str = demo_data_path, generate_cover_letter: bool = True):
@@ -335,18 +336,17 @@ class AutoApplyModel:
                 cv_details, cv_path = self.cover_letter_generator(job_details, user_data)
 
             # Calculate metrics
-            for metric in ['jaccard_similarity', 'overlap_coefficient', 'cosine_similarity']:
+            metrics = {
+                "jaccard_similarity": jaccard_similarity,
+                "overlap_coefficient": overlap_coefficient,
+                "cosine_similarity": cosine_similarity,
+            }
+            for metric, metric_fn in metrics.items():
                 print(f"\nCalculating {metric}...")
 
-                if metric == 'vector_embedding_similarity':
-                    llm = self.get_llm_instance('')
-                    user_personlization = globals()[metric](llm, json.dumps(resume_details), json.dumps(user_data))
-                    job_alignment = globals()[metric](llm, json.dumps(resume_details), json.dumps(job_details))
-                    job_match = globals()[metric](llm, json.dumps(user_data), json.dumps(job_details))
-                else:
-                    user_personlization = globals()[metric](json.dumps(resume_details), json.dumps(user_data))
-                    job_alignment = globals()[metric](json.dumps(resume_details), json.dumps(job_details))
-                    job_match = globals()[metric](json.dumps(user_data), json.dumps(job_details))
+                user_personlization = metric_fn(json.dumps(resume_details), json.dumps(user_data))
+                job_alignment = metric_fn(json.dumps(resume_details), json.dumps(job_details))
+                job_match = metric_fn(json.dumps(user_data), json.dumps(job_details))
 
                 print("User Personlization Score(resume,master_data): ", user_personlization)
                 print("Job Alignment Score(resume,JD): ", job_alignment)

@@ -17,8 +17,8 @@ import platform
 import subprocess
 import streamlit as st
 import streamlit.components.v1 as components
-from fpdf import FPDF
 from markdown_pdf import MarkdownPdf, Section
+from pdf2image import convert_from_path
 from pathlib import Path
 from datetime import datetime
 from langchain_core.output_parsers import JsonOutputParser
@@ -86,7 +86,7 @@ def open_file(file: str):
         try:
             os.system(f"xdg-open {file}")
         except FileNotFoundError:
-            print(f"Error: xdg-open command not found. Please install xdg-utils. Alternatively, open the file manually.")
+            print("Error: xdg-open command not found. Please install xdg-utils. Alternatively, open the file manually.")
 
 
 def save_log(content: any, file_name: str):
@@ -172,7 +172,6 @@ def download_pdf(pdf_path: str):
     #                     mime="application/pdf")
     # pass
 
-from pdf2image import convert_from_path
 
 def display_pdf(file, type="pdf"):
     if type == 'image':
@@ -188,7 +187,7 @@ def display_pdf(file, type="pdf"):
         # Convert to utf-8
         try:
             base64_pdf = base64.b64encode(bytes_data).decode('utf-8')
-        except Exception as e:
+        except Exception:
             base64_pdf = base64.b64encode(bytes_data)
 
         # Iframe Embedding of PDF in HTML
@@ -233,7 +232,7 @@ def save_latex_as_pdf(tex_file_path: str, dst_path: str):
         try:
             pass
             # open_file(dst_path)
-        except Exception as e:
+        except Exception:
             print("Unable to open the PDF file.")
             st.write("Unable to open the PDF file.")
 
@@ -304,8 +303,9 @@ def key_value_chunking(data, prefix=""):
         A list of strings representing the chunked key-value pairs.
     """
     chunks = []
-    stop_needed = lambda value: '.' if not isinstance(value, (str, int, float, bool, list)) else ''
-    
+    def stop_needed(value):
+        return '.' if not isinstance(value, (str, int, float, bool, list)) else ''
+
     if isinstance(data, dict):
         for key, value in data.items():
             if value is not None:

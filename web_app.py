@@ -15,8 +15,8 @@ import zipfile
 import streamlit as st
 
 from zlm import AutoApplyModel
-from zlm.utils.utils import display_pdf, download_pdf, read_file, read_json
-from zlm.utils.metrics import jaccard_similarity, overlap_coefficient, cosine_similarity
+from zlm.utils.utils import display_pdf, read_file
+from zlm.utils.metrics import overlap_coefficient, cosine_similarity
 from zlm.variables import LLM_MAPPING
 
 st.set_page_config(
@@ -212,10 +212,14 @@ try:
                 st.toast("Resume generated successfully!", icon="✅")
                 # Calculate metrics
                 st.subheader("Resume Metrics")
-                for metric in ['overlap_coefficient', 'cosine_similarity']:
-                    user_personalization = globals()[metric](json.dumps(resume_details), json.dumps(user_data))
-                    job_alignment = globals()[metric](json.dumps(resume_details), json.dumps(job_details))
-                    job_match = globals()[metric](json.dumps(user_data), json.dumps(job_details))
+                metrics = {
+                    "overlap_coefficient": overlap_coefficient,
+                    "cosine_similarity": cosine_similarity,
+                }
+                for metric, metric_fn in metrics.items():
+                    user_personalization = metric_fn(json.dumps(resume_details), json.dumps(user_data))
+                    job_alignment = metric_fn(json.dumps(resume_details), json.dumps(job_details))
+                    job_match = metric_fn(json.dumps(user_data), json.dumps(job_details))
 
                     if metric == "overlap_coefficient":
                         title = "Token Space"
@@ -251,8 +255,8 @@ try:
                 st.markdown("---")
                 st.toast("cover letter generated successfully!", icon="✅")
             
-            st.toast(f"Done", icon="👍🏻")
-            st.success(f"Done", icon="👍🏻")
+            st.toast("Done", icon="👍🏻")
+            st.success("Done", icon="👍🏻")
             st.balloons()
             
             refresh = st.button("Refresh")
