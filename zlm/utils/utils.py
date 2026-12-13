@@ -185,10 +185,7 @@ def display_pdf(file, type="pdf"):
         bytes_data = read_file(file, "rb")
 
         # Convert to utf-8
-        try:
-            base64_pdf = base64.b64encode(bytes_data).decode('utf-8')
-        except Exception:
-            base64_pdf = base64.b64encode(bytes_data)
+        base64_pdf = base64.b64encode(bytes_data).decode('utf-8')
 
         # Iframe Embedding of PDF in HTML
         pdf_display = F'<iframe src="data:application/pdf;base64,{base64_pdf}" type="application/pdf" style="width:100%; height:100vh;"></iframe>'
