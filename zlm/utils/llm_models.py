@@ -1,4 +1,4 @@
-'''
+"""
 -----------------------------------------------------------------------
 File: LLM.py
 Creation Time: Nov 1st 2023 1:40 am
@@ -6,10 +6,10 @@ Author: Saurabh Zinjad
 Developer Email: zinjadsaurabh1997@gmail.com
 Copyright (c) 2023 Saurabh Zinjad. All rights reserved | GitHub: Ztrimus
 -----------------------------------------------------------------------
-'''
+"""
+
 import json
 import logging
-import textwrap
 from typing import Type
 
 import instructor
@@ -56,6 +56,7 @@ _gemini_retry = dict(
 # Ollama is local; retry on connection / timeout only
 try:
     import httpx
+
     _ollama_retry_exc = (httpx.ConnectError, httpx.TimeoutException)
 except ImportError:
     _ollama_retry_exc = (ConnectionError, TimeoutError)
@@ -72,6 +73,7 @@ _ollama_retry = dict(
 # ---------------------------------------------------------------------------
 # ChatGPT
 # ---------------------------------------------------------------------------
+
 
 class ChatGPT:
     def __init__(self, api_key, model, system_prompt):
@@ -149,6 +151,7 @@ class ChatGPT:
 # Gemini
 # ---------------------------------------------------------------------------
 
+
 class Gemini:
     def __init__(self, api_key, model, system_prompt):
         genai.configure(api_key=api_key)
@@ -219,6 +222,7 @@ class Gemini:
 
     def get_embedding(self, content, model=GEMINI_EMBEDDING_MODEL, task_type="retrieval_document"):
         try:
+
             def embed_fn(data):
                 result = genai.embed_content(
                     model=model,
@@ -240,6 +244,7 @@ class Gemini:
 # ---------------------------------------------------------------------------
 # OllamaModel
 # ---------------------------------------------------------------------------
+
 
 class OllamaModel:
     def __init__(self, model, system_prompt):
@@ -303,6 +308,7 @@ class OllamaModel:
 
     def get_embedding(self, content, model=OLLAMA_EMBEDDING_MODEL, task_type="retrieval_document"):
         try:
+
             def embed_fn(data):
                 embedding = OllamaEmbeddings(model=model)
                 return embedding.embed_query(data)

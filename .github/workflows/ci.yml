@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ruff
+        run: pip install "ruff==0.6.9"
+
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Poetry
+        run: pipx install "poetry==1.8.5"
+
+      - name: Use matrix Python
+        run: poetry env use python
+
+      - name: Validate lock file
+        run: poetry check --lock
+
+      - name: Install dependencies
+        run: poetry install --no-interaction
+
+      - name: Run tests
+        run: poetry run pytest --tb=short
+
+  type-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Poetry
+        run: pipx install "poetry==1.8.5"
+
+      - name: Use project Python
+        run: poetry env use python
+
+      - name: Install dependencies
+        run: poetry install --no-interaction
+
+      - name: Type check
+        run: poetry run mypy zlm
+        continue-on-error: true # TODO: make blocking once the public interfaces are annotated
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Poetry
+        run: pipx install "poetry==1.8.5"
+
+      - name: Build package
+        run: poetry build
+
+      - name: Validate package metadata
+        run: |
+          pip install "twine==5.1.1"
+          twine check dist/*
+
+      - name: Check bundled package data
+        run: |
+          python - <<'PY'
+          import glob
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          names = set(zipfile.ZipFile(wheel).namelist())
+          required = {
+              "zlm/templates/resume.tex.jinja",
+              "zlm/prompts/resume_prompt.py",
+              "zlm/demo_data/user_profile.json",
+          }
+          missing = required - names
+          assert not missing, f"missing from wheel: {sorted(missing)}"
+          PY

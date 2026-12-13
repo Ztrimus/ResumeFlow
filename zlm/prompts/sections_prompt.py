@@ -1,4 +1,4 @@
-'''
+"""
 -----------------------------------------------------------------------
 File: prompts/sections_prompt.py
 Creation Time: Aug 17th 2024, 7:01 pm
@@ -6,7 +6,7 @@ Author: Saurabh Zinjad
 Developer Email: saurabhzinjad@gmail.com
 Copyright (c) 2023-2024 Saurabh Zinjad. All rights reserved | https://github.com/Ztrimus
 -----------------------------------------------------------------------
-'''
+"""
 
 # ---------------------------------------------------------------------------
 # Shared few-shot bullet examples (referenced in EXPERIENCE and PROJECTS)
@@ -154,7 +154,8 @@ Before structuring the education section:
 </example>"""
 
 
-PROJECTS = """<task>
+PROJECTS = (
+    """<task>
 Write the "projects" section of a JSON resume for a candidate applying to the role described below. Select and rewrite projects to maximize alignment with the job requirements.
 </task>
 
@@ -185,7 +186,9 @@ Work through this analysis before writing:
 - Do not fabricate project details, links, or outcomes.
 - Dates: "Mon YYYY" format.
 </instructions>
-""" + _BULLET_EXAMPLES + """
+"""
+    + _BULLET_EXAMPLES
+    + """
 <output_schema>
 "projects": [
   {{
@@ -201,6 +204,7 @@ Work through this analysis before writing:
   }}
 ]
 </output_schema>"""
+)
 
 
 SKILLS = """<task>
@@ -250,7 +254,8 @@ Before organizing skills:
 </example>"""
 
 
-EXPERIENCE = """<task>
+EXPERIENCE = (
+    """<task>
 Write the "work_experience" section of a JSON resume for a candidate applying to the role described below. Rewrite bullets to maximize alignment with job requirements while staying truthful.
 </task>
 
@@ -283,7 +288,9 @@ Work through this analysis before writing:
 - Do not change job titles, companies, or dates. Do not fabricate outcomes.
 - Order experiences reverse-chronologically.
 </instructions>
-""" + _BULLET_EXAMPLES + """
+"""
+    + _BULLET_EXAMPLES
+    + """
 <output_schema>
 "work_experience": [
   {{
@@ -300,3 +307,4 @@ Work through this analysis before writing:
   }}
 ]
 </output_schema>"""
+)

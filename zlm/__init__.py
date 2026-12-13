@@ -1,4 +1,4 @@
-'''
+"""
 -----------------------------------------------------------------------
 File: __init__.py
 Creation Time: Feb 8th 2024, 2:59 pm
@@ -6,12 +6,11 @@ Author: Saurabh Zinjad
 Developer Email: saurabhzinjad@gmail.com
 Copyright (c) 2023-2024 Saurabh Zinjad. All rights reserved | https://github.com/Ztrimus
 -----------------------------------------------------------------------
-'''
+"""
+
 import os
 import json
-import re
 import validators
-import numpy as np
 import streamlit as st
 
 from langchain.prompts import PromptTemplate
@@ -21,8 +20,13 @@ from zlm.utils import utils
 from zlm.utils.latex_ops import latex_to_pdf
 from zlm.utils.llm_models import ChatGPT, Gemini, OllamaModel
 from zlm.utils.data_extraction import read_data_from_url, extract_text
-from zlm.utils.metrics import jaccard_similarity, overlap_coefficient, cosine_similarity, vector_embedding_similarity
-from zlm.prompts.resume_prompt import CV_GENERATOR, RESUME_WRITER_PERSONA, JOB_DETAILS_EXTRACTOR, RESUME_DETAILS_EXTRACTOR
+from zlm.utils.metrics import jaccard_similarity, overlap_coefficient, cosine_similarity
+from zlm.prompts.resume_prompt import (
+    CV_GENERATOR,
+    RESUME_WRITER_PERSONA,
+    JOB_DETAILS_EXTRACTOR,
+    RESUME_DETAILS_EXTRACTOR,
+)
 from zlm.schemas.job_details_schema import JobDetails
 from zlm.variables import DEFAULT_LLM_MODEL, DEFAULT_LLM_PROVIDER, LLM_MAPPING, section_mapping
 
@@ -52,24 +56,33 @@ class AutoApplyModel:
     """
 
     def __init__(
-        self, api_key: str = None, provider: str = None, model: str = None, downloads_dir: str = utils.get_default_download_folder(), system_prompt: str = RESUME_WRITER_PERSONA
+        self,
+        api_key: str = None,
+        provider: str = None,
+        model: str = None,
+        downloads_dir: str = utils.get_default_download_folder(),
+        system_prompt: str = RESUME_WRITER_PERSONA,
     ):
         self.system_prompt = system_prompt
         self.provider = DEFAULT_LLM_PROVIDER if provider is None or provider.strip() == "" else provider
         self.model = DEFAULT_LLM_MODEL if model is None or model.strip() == "" else model
-        self.downloads_dir = utils.get_default_download_folder() if downloads_dir is None or downloads_dir.strip() == "" else downloads_dir
+        self.downloads_dir = (
+            utils.get_default_download_folder()
+            if downloads_dir is None or downloads_dir.strip() == ""
+            else downloads_dir
+        )
 
         if not api_key or api_key.strip() == "os":
-                api_env = LLM_MAPPING[self.provider]["api_env"]
-                if api_env != None and api_env.strip() != "":
-                    self.api_key = os.environ.get(LLM_MAPPING[self.provider]["api_env"]) 
-                else:
-                    self.api_key = None
+            api_env = LLM_MAPPING[self.provider]["api_env"]
+            if api_env is not None and api_env.strip() != "":
+                self.api_key = os.environ.get(LLM_MAPPING[self.provider]["api_env"])
+            else:
+                self.api_key = None
         else:
             self.api_key = api_key
 
         self.llm = self.get_llm_instance()
-    
+
     def get_llm_instance(self):
         if self.provider == "GPT":
             return ChatGPT(api_key=self.api_key, model=self.model, system_prompt=self.system_prompt)
@@ -95,7 +108,7 @@ class AutoApplyModel:
         prompt = PromptTemplate(
             template=RESUME_DETAILS_EXTRACTOR,
             input_variables=["resume_text"],
-            ).format(resume_text=resume_text)
+        ).format(resume_text=resume_text)
 
         result = self.llm.get_response(prompt=prompt, response_model=ResumeSchema)
         return result.model_dump() if result is not None else None
@@ -127,11 +140,11 @@ class AutoApplyModel:
             pass
         else:
             raise Exception("Invalid file format. Please provide a PDF, JSON file or url.")
-        
+
         return user_data
 
     @utils.measure_execution_time
-    def job_details_extraction(self, url: str=None, job_site_content: str=None, is_st=False):
+    def job_details_extraction(self, url: str = None, job_site_content: str = None, is_st=False):
         """
         Extracts job details from the specified job URL.
 
@@ -142,7 +155,7 @@ class AutoApplyModel:
         Returns:
             dict: A dictionary containing the extracted job details.
         """
-        
+
         print("\nExtracting job details...")
 
         try:
@@ -153,7 +166,7 @@ class AutoApplyModel:
                 prompt = PromptTemplate(
                     template=JOB_DETAILS_EXTRACTOR,
                     input_variables=["job_description"],
-                    ).format(job_description=job_site_content)
+                ).format(job_description=job_site_content)
 
                 result = self.llm.get_response(prompt=prompt, response_model=JobDetails)
                 job_details = result.model_dump() if result is not None else None
@@ -166,8 +179,8 @@ class AutoApplyModel:
                 print(f"Job Details JSON generated at: {jd_path}")
 
                 if url is not None and url.strip() != "":
-                    del job_details['url']
-                
+                    del job_details["url"]
+
                 return job_details, jd_path
             else:
                 raise Exception("Unable to web scrape the job description.")
@@ -177,7 +190,7 @@ class AutoApplyModel:
             st.write("Please try pasting the job description text instead of the URL.")
             st.error(f"Error in Job Details Parsing, {e}")
             return None, None
- 
+
     @utils.measure_execution_time
     def cover_letter_generator(self, job_details: dict, user_data: dict, need_pdf: bool = True, is_st=False):
         """
@@ -199,7 +212,7 @@ class AutoApplyModel:
             prompt = PromptTemplate(
                 template=CV_GENERATOR,
                 input_variables=["my_work_information", "job_description"],
-                ).format(job_description=job_details, my_work_information=user_data)
+            ).format(job_description=job_details, my_work_information=user_data)
 
             cover_letter = self.llm.get_response(prompt=prompt, expecting_longer_output=True)
 
@@ -209,13 +222,12 @@ class AutoApplyModel:
             if need_pdf:
                 utils.text_to_pdf(cover_letter, cv_path.replace(".txt", ".pdf"))
                 print("Cover Letter PDF generated at: ", cv_path.replace(".txt", ".pdf"))
-            
+
             return cover_letter, cv_path.replace(".txt", ".pdf")
         except Exception as e:
             print(e)
-            st.write("Error: \n\n",e)
+            st.write("Error: \n\n", e)
             return None, None
-
 
     @utils.measure_execution_time
     def resume_builder(self, job_details: dict, user_data: dict, is_st=False):
@@ -232,15 +244,16 @@ class AutoApplyModel:
         Raises:
             FileNotFoundError: If the system prompt files are not found.
         """
+        resume_path = None
+        resume_details = {}
         try:
-            resume_path = None
             print("\nGenerating Resume Details...")
-            if is_st: st.toast("Generating Resume Details...")
-
-            resume_details = dict()
+            if is_st:
+                st.toast("Generating Resume Details...")
 
             # Personal Information Section
-            if is_st: st.toast("Processing Resume's Personal Info Section...")
+            if is_st:
+                st.toast("Processing Resume's Personal Info Section...")
             resume_details["personal"] = {
                 "name": user_data.get("name", ""),
                 "phone": user_data.get("phone", ""),
@@ -253,17 +266,27 @@ class AutoApplyModel:
                 st.write(resume_details)
 
             # Other Sections
-            for section in ['work_experience', 'projects', 'skill_section', 'education', 'certifications', 'achievements']:
+            for section in [
+                "work_experience",
+                "projects",
+                "skill_section",
+                "education",
+                "certifications",
+                "achievements",
+            ]:
                 section_log = f"Processing Resume's {section.upper()} Section..."
-                if is_st: st.toast(section_log)
+                if is_st:
+                    st.toast(section_log)
 
                 prompt = PromptTemplate(
                     template=section_mapping[section]["prompt"],
                     input_variables=["section_data", "job_description"],
-                    ).format(section_data=json.dumps(user_data[section]), job_description=json.dumps(job_details))
+                ).format(section_data=json.dumps(user_data[section]), job_description=json.dumps(job_details))
 
                 section_schema = section_mapping[section]["schema"]
-                result = self.llm.get_response(prompt=prompt, expecting_longer_output=True, response_model=section_schema)
+                result = self.llm.get_response(
+                    prompt=prompt, expecting_longer_output=True, response_model=section_schema
+                )
                 response = result.model_dump() if result is not None else None
 
                 # Check for empty sections
@@ -271,32 +294,35 @@ class AutoApplyModel:
                     if section in response:
                         if response[section]:
                             if section == "skill_section":
-                                resume_details[section] = [i for i in response['skill_section'] if len(i['skills'])]
+                                resume_details[section] = [i for i in response["skill_section"] if len(i["skills"])]
                             else:
                                 resume_details[section] = response[section]
-                
+
                 if is_st:
                     st.markdown(f"**{section.upper()} Section**")
                     st.write(response)
 
-            resume_details['keywords'] = ', '.join(job_details['keywords'])
-            
+            resume_details["keywords"] = ", ".join(job_details["keywords"])
+
             resume_path = utils.job_doc_name(job_details, self.downloads_dir, "resume")
 
             utils.write_json(resume_path, resume_details)
             resume_path = resume_path.replace(".json", ".pdf")
             # st.write(f"resume_path: {resume_path}")
 
-            resume_latex = latex_to_pdf(resume_details, resume_path)
+            latex_to_pdf(resume_details, resume_path)
             # st.write(f"resume_pdf_path: {resume_pdf_path}")
 
             return resume_path, resume_details
         except Exception as e:
             print(e)
-            if is_st: st.write("Error: \n\n", e)
+            if is_st:
+                st.write("Error: \n\n", e)
             return resume_path, resume_details
 
-    def resume_cv_pipeline(self, job_url: str, user_data_path: str = demo_data_path, generate_cover_letter: bool = True):
+    def resume_cv_pipeline(
+        self, job_url: str, user_data_path: str = demo_data_path, generate_cover_letter: bool = True
+    ):
         """Run the Auto Apply Pipeline.
 
         Args:
@@ -318,7 +344,7 @@ class AutoApplyModel:
             if not job_url or not job_url.strip():
                 print("Job URL is required.")
                 return
-            
+
             # Extract user data
             user_data = self.user_data_extraction(user_data_path)
 
@@ -335,18 +361,17 @@ class AutoApplyModel:
                 cv_details, cv_path = self.cover_letter_generator(job_details, user_data)
 
             # Calculate metrics
-            for metric in ['jaccard_similarity', 'overlap_coefficient', 'cosine_similarity']:
+            metrics = {
+                "jaccard_similarity": jaccard_similarity,
+                "overlap_coefficient": overlap_coefficient,
+                "cosine_similarity": cosine_similarity,
+            }
+            for metric, metric_fn in metrics.items():
                 print(f"\nCalculating {metric}...")
 
-                if metric == 'vector_embedding_similarity':
-                    llm = self.get_llm_instance('')
-                    user_personlization = globals()[metric](llm, json.dumps(resume_details), json.dumps(user_data))
-                    job_alignment = globals()[metric](llm, json.dumps(resume_details), json.dumps(job_details))
-                    job_match = globals()[metric](llm, json.dumps(user_data), json.dumps(job_details))
-                else:
-                    user_personlization = globals()[metric](json.dumps(resume_details), json.dumps(user_data))
-                    job_alignment = globals()[metric](json.dumps(resume_details), json.dumps(job_details))
-                    job_match = globals()[metric](json.dumps(user_data), json.dumps(job_details))
+                user_personlization = metric_fn(json.dumps(resume_details), json.dumps(user_data))
+                job_alignment = metric_fn(json.dumps(resume_details), json.dumps(job_details))
+                job_match = metric_fn(json.dumps(user_data), json.dumps(job_details))
 
                 print("User Personlization Score(resume,master_data): ", user_personlization)
                 print("Job Alignment Score(resume,JD): ", job_alignment)
