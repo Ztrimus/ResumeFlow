@@ -14,7 +14,7 @@
 Project can be:
  - Access as a **Web Tool** from https://resumeflow.streamlit.app/
  - Install as a **Python Package** from https://pypi.org/project/zlm/
- - Download as **Source Code** from https://github.com/Ztrimus/job-llm.git
+ - Download as **Source Code** from https://github.com/Ztrimus/ResumeFlow.git
  
 All other known bugs, fixes, feedbacks, and feature requests can be reported on the [GitHub issues](https://github.com/Ztrimus/job-llm/issues) page.
 
@@ -37,7 +37,25 @@ We're aiming to create a automated system that makes applying for jobs a breeze.
 ### 2.1. Prerequisites
  - OS : Linux, Mac
  - Python : 3.11.6 and above
- - LLM API key: [OpenAI](https://platform.openai.com/account/api-keys) OR [Gemini Pro](https://ai.google.dev/)
+ - Choose a provider below. Provider names are case-sensitive.
+
+| Provider | Environment variable | Example model |
+| --- | --- | --- |
+| GPT | `OPENAI_API_KEY` | `gpt-4o-mini` |
+| Gemini | `GEMINI_API_KEY` | `gemini-1.5-flash` |
+| Ollama | None (run Ollama locally) | `llama3.1` |
+
+For the CLI and Python library, set the key for your provider in the environment.
+[.env.example](.env.example) lists the variables. ResumeFlow does not load this file automatically.
+For example, in Bash, enter your OpenAI key at the prompt before running the GPT examples below.
+
+```bash
+read -rs -p "OpenAI API key: " OPENAI_API_KEY
+export OPENAI_API_KEY
+```
+
+For job URLs, `FIRECRAWL_API_KEY` is optional. The scraper falls back to Jina Reader
+when Firecrawl is unavailable. The Streamlit app asks for the provider key in the UI.
 
 ### 2.2. Package Installation - Use as Library
 
@@ -50,11 +68,7 @@ pip install zlm
 ```python
 from zlm import AutoApplyModel
 
-job_llm = AutoApplyModel(
-    api_key="PROVIDE_API_KEY", 
-    provider="ENTER PROVIDER <gemini> or <openai>",
-    downloads_dir="[optional] ENTER FOLDER PATH WHERE FILE GET DOWNLOADED, By default, 'downloads' folder"
-)
+job_llm = AutoApplyModel(provider="GPT", model="gpt-4o-mini")
 
 job_llm.resume_cv_pipeline(
     "ENTER_JOB_URL", 
@@ -65,10 +79,10 @@ job_llm.resume_cv_pipeline(
 ### 2.4. Setup & Run Code - Use as Project
 
 ```sh
-git clone https://github.com/Ztrimus/job-llm.git
-cd job-llm
+git clone https://github.com/Ztrimus/ResumeFlow.git
+cd ResumeFlow
 ```
- 1. Create and activate python environment (use `python -m venv .env` or conda or etc.) to avoid any package dependency conflict.
+ 1. Create and activate python environment (use `python -m venv .venv` or conda or etc.) to avoid any package dependency conflict.
  2. Install [Poetry package](https://python-poetry.org/docs/basic-usage/) (dependency management and packaging tool)
     ```bash
     pip install poetry
@@ -98,14 +112,10 @@ cd job-llm
     ```sh
     ollama pull llama3.1
     ```
-6. Run following script to get result
+6. Run the CLI with your job URL and master resume. Omit `--api_key` to read the key from the environment.
+
 ```bash
->>> python main.py /
-    --url "JOB_POSTING_URL" /
-    --master_data="JSON_USER_MASTER_DATA" /
-    --api_key="YOUR_LLM_PROVIDER_API_KEY" / # put api_key considering provider
-    --downloads_dir="DOWNLOAD_LOCATION_FOR_RESUME_CV" /
-    --provider="openai" # openai, gemini
+python main.py --url "JOB_POSTING_URL" --master_data "zlm/demo_data/user_profile.json" --provider GPT --model gpt-4o-mini
 ```
 
 ## 3. Citations
