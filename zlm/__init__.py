@@ -52,8 +52,9 @@ class AutoApplyModel:
     """
 
     def __init__(
-        self, api_key: str = None, provider: str = None, model: str = None, downloads_dir: str = utils.get_default_download_folder(), system_prompt: str = RESUME_WRITER_PERSONA
+        self, api_key: str = None, provider: str = None, model: str = None, downloads_dir: str = utils.get_default_download_folder(), system_prompt: str = RESUME_WRITER_PERSONA, *, cache=None
     ):
+        self.cache = cache
         self.system_prompt = system_prompt
         self.provider = DEFAULT_LLM_PROVIDER if provider is None or provider.strip() == "" else provider
         self.model = DEFAULT_LLM_MODEL if model is None or model.strip() == "" else model
@@ -70,6 +71,18 @@ class AutoApplyModel:
 
         self.llm = self.get_llm_instance()
     
+    def _structured_result(self, key, schema, make_prompt, **kwargs):
+        def generate():
+            result = self.llm.get_response(prompt=make_prompt(), response_model=schema, **kwargs)
+            return result.model_dump() if result is not None else None
+
+        if self.cache is None:
+            return generate()
+        return self.cache.get_or_compute(
+            [self.provider, self.model, self.system_prompt, schema.model_json_schema(), key],
+            generate,
+        )
+
     def get_llm_instance(self):
         if self.provider == "GPT":
             return ChatGPT(api_key=self.api_key, model=self.model, system_prompt=self.system_prompt)
@@ -97,8 +110,7 @@ class AutoApplyModel:
             input_variables=["resume_text"],
             ).format(resume_text=resume_text)
 
-        result = self.llm.get_response(prompt=prompt, response_model=ResumeSchema)
-        return result.model_dump() if result is not None else None
+        return self._structured_result(["resume", prompt], ResumeSchema, lambda: prompt)
 
     @utils.measure_execution_time
     def user_data_extraction(self, user_data_path: str = demo_data_path, is_st=False):
@@ -146,31 +158,28 @@ class AutoApplyModel:
         print("\nExtracting job details...")
 
         try:
-            # TODO: Handle case where it returns None. sometime, website take time to load, but scraper complete before that.
-            if url is not None and url.strip() != "":
-                job_site_content = read_data_from_url(url)
-            if job_site_content:
-                prompt = PromptTemplate(
+            use_url = bool(url and url.strip())
+
+            def make_prompt():
+                content = read_data_from_url(url) if use_url else job_site_content
+                if not content:
+                    raise ValueError("Unable to web scrape the job description.")
+                return PromptTemplate(
                     template=JOB_DETAILS_EXTRACTOR,
                     input_variables=["job_description"],
-                    ).format(job_description=job_site_content)
+                ).format(job_description=content)
 
-                result = self.llm.get_response(prompt=prompt, response_model=JobDetails)
-                job_details = result.model_dump() if result is not None else None
-
-                if url is not None and url.strip() != "":
-                    job_details["url"] = url
-                jd_path = utils.job_doc_name(job_details, self.downloads_dir, "jd")
-
-                utils.write_json(jd_path, job_details)
-                print(f"Job Details JSON generated at: {jd_path}")
-
-                if url is not None and url.strip() != "":
-                    del job_details['url']
-                
-                return job_details, jd_path
-            else:
-                raise Exception("Unable to web scrape the job description.")
+            source = ["url", url] if use_url else ["text", job_site_content]
+            job_details = self._structured_result(
+                ["job", source, JOB_DETAILS_EXTRACTOR], JobDetails, make_prompt
+            )
+            if not job_details:
+                raise ValueError("Unable to extract job details.")
+            jd_path = utils.job_doc_name(job_details, self.downloads_dir, "jd")
+            saved = dict(job_details, url=url) if use_url else job_details
+            utils.write_json(jd_path, saved)
+            print(f"Job Details JSON generated at: {jd_path}")
+            return job_details, jd_path
 
         except Exception as e:
             print(e)
@@ -263,8 +272,9 @@ class AutoApplyModel:
                     ).format(section_data=json.dumps(user_data[section]), job_description=json.dumps(job_details))
 
                 section_schema = section_mapping[section]["schema"]
-                result = self.llm.get_response(prompt=prompt, expecting_longer_output=True, response_model=section_schema)
-                response = result.model_dump() if result is not None else None
+                response = self._structured_result(
+                    [section, prompt], section_schema, lambda: prompt, expecting_longer_output=True
+                )
 
                 # Check for empty sections
                 if response is not None and isinstance(response, dict):
