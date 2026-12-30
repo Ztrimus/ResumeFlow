@@ -14,6 +14,7 @@ import shutil
 import zipfile
 import streamlit as st
 
+from job_feed import select_job_description
 from zlm import AutoApplyModel
 from zlm.utils.utils import display_pdf, download_pdf, read_file, read_json
 from zlm.utils.metrics import jaccard_similarity, overlap_coefficient, cosine_similarity
@@ -91,14 +92,11 @@ try:
     st.header("Get :green[Job Aligned] :orange[Personalized] Resume", divider='rainbow')
     # st.subheader("Skip the writing, land the interview")
 
-    col_text, col_url,_,_ = st.columns(4)
-    with col_text:
-        st.write("Job Description Text")
-    with col_url:
-        is_url_button = st.toggle('Job URL', False)
-
+    source = st.radio("Job source", ["Paste description", "Job URL", "US job feed"], horizontal=True)
     url, text = "", ""
-    if is_url_button:
+    if source == "US job feed":
+        text = select_job_description()
+    elif source == "Job URL":
         url = st.text_input("Enter job posting URL:", placeholder="Enter job posting URL here...", label_visibility="collapsed")
     else:
         text = st.text_area("Paste job description text:", max_chars=5500, height=200, placeholder="Paste job description text here...", label_visibility="collapsed")
@@ -137,7 +135,7 @@ try:
             st.stop()
         
         if url == "" and text == "":
-            st.toast(":red[Please enter a job posting URL or paste the job description to get started]", icon="⚠️") 
+            st.toast(":red[Please select a posting, enter a URL or paste a job description]", icon="⚠️")
             st.stop()
         
         if not api_key and LLM_MAPPING[provider].get("api_env"):
